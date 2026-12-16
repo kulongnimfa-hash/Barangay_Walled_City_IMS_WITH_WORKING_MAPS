@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barangay Walled City - Information Management System</title>
+<style>
+:root{--navy:#173b70;--blue:#2563eb;--bg:#f1f5f9;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+button{cursor:pointer;border:0;border-radius:6px;padding:9px 13px;background:var(--blue);color:white;font-weight:600}
+button:hover{filter:brightness(.94)}button.secondary{background:#64748b}button.danger{background:#dc2626}button.green{background:#15803d}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font:inherit;margin-top:5px}
+label{display:block;font-size:13px;font-weight:700;color:#475569;margin-bottom:10px}
+textarea{min-height:76px;resize:vertical}.hidden{display:none!important}
+#loginScreen{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#102d55,#2563eb)}
+.login{width:min(420px,100%);background:white;padding:30px;border-radius:14px;box-shadow:0 20px 60px #0003}
+.login h1{text-align:center;color:var(--navy);font-size:23px}.login p{text-align:center;color:var(--muted)}
+.login .hint{font-size:12px;background:#eff6ff;padding:10px;border-radius:6px;margin-top:14px}
+#app{display:none}.top{background:var(--navy);color:white;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px}.brand small{display:block;font-weight:400;font-size:12px;margin-top:4px;color:#dbeafe}
+.shell{display:flex;min-height:calc(100vh - 65px)}aside{width:235px;background:#102d55;color:white;padding:14px;flex-shrink:0}
+aside .nav{display:block;width:100%;text-align:left;margin:4px 0;background:transparent;color:#dbeafe;padding:12px}
+aside .nav.active,aside .nav:hover{background:#ffffff20;color:white}
+main{padding:22px;width:calc(100% - 235px);max-width:1600px;margin:0 auto}
+.page{display:none}.page.active{display:block}.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h2{margin:0 0 5px;color:var(--navy)}.sub{color:var(--muted);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+.stat,.panel{background:white;border-radius:10px;padding:18px;box-shadow:0 2px 8px #0f172a0b}
+.stat .n{font-size:29px;font-weight:800;color:var(--navy);margin-top:8px}.stat .label{font-size:13px;color:var(--muted)}
+.panel{margin-bottom:17px}.panel h3{margin:0 0 14px;color:var(--navy)}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 13px}.span2{grid-column:span 2}.span3{grid-column:1/-1}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.toolbar input{max-width:320px;margin:0}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}th{background:#f8fafc;color:#475569;position:sticky;top:0}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:700}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.empty{text-align:center;padding:22px;color:var(--muted)}
+#toast{position:fixed;right:18px;bottom:18px;background:#166534;color:white;padding:12px 18px;border-radius:8px;display:none;z-index:20}
+@media(max-width:850px){.shell{display:block}aside{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}main{width:100%;padding:13px}.formgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.formgrid{grid-template-columns:1fr}.span2,.span3{grid-column:auto}.top{padding:12px}}
+@media print{#loginScreen,aside,.top button,.toolbar,.no-print,.actions button{display:none!important}.shell{display:block}main{width:100%;padding:0}.page{display:none!important}.page.active{display:block!important}.panel,.stat{box-shadow:none;border:1px solid #ddd}body{background:white}}
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+#barangayMap{height:480px;width:100%;border-radius:9px;z-index:1}
+.map-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.map-help{background:#eff6ff;padding:12px;border-radius:8px;color:#1e40af;font-size:13px;line-height:1.5}
+@media(max-width:700px){.map-grid{grid-template-columns:1fr}#barangayMap{height:380px}}
+</style>
+</head>
+<body>
+<div id="loginScreen"><form class="login" id="loginForm">
+<h1>🏛️ Barangay Walled City</h1><p>Information Management System · Jolo, Sulu</p>
+<label>Username<input id="loginUser" autocomplete="username" required></label>
+<label>Password<input id="loginPass" type="password" autocomplete="current-password" required></label>
+<button style="width:100%;padding:12px">Sign in</button><div id="loginError" style="color:#dc2626;margin-top:10px"></div>
+<div class="hint"><b>First login:</b> username <b>admin</b> · password <b>admin123</b><br>Change the password after signing in under User Accounts.</div>
+</form></div>
+<div id="app">
+<header class="top"><div class="brand">🏛️ BARANGAY WALLED CITY<small>Jolo, Sulu · Barangay Information Management System</small></div><div>Signed in: <b id="currentUser"></b> &nbsp; <button class="danger" id="logout">Logout</button></div></header>
+<div class="shell">
+<aside>
+<button class="nav active" data-page="dashboard">📊 Dashboard</button>
+<button class="nav" data-page="residents">👥 Residents</button>
+<button class="nav" data-page="households">🏠 Households</button>
+<button class="nav" data-page="blotter">📋 Blotter / Cases</button>
+<button class="nav" data-page="documents">📄 Documents</button>
+<button class="nav" data-page="officials">🏛️ Officials & Staff</button>
+<button class="nav" data-page="projects">🛠️ Projects</button>\n<button class="nav" data-page="maps">🗺️ Barangay Maps</button>
+<button class="nav" data-page="users">🔐 User Accounts</button>
+<button class="nav" data-page="reports">🖨️ Reports & Backup</button>
+<button class="nav" data-page="about">⚙️ System Information</button>
+</aside>
+<main>
+<section class="page active" id="dashboard">
+<div class="heading"><div><h2>Dashboard</h2><div class="sub">Barangay records overview</div></div><button onclick="showPage('residents')">＋ Add Resident</button></div>
+<div class="cards">
+<div class="stat"><div class="label">Total Residents</div><div class="n" id="statResidents">0</div></div>
+<div class="stat"><div class="label">Households</div><div class="n" id="statHouseholds">0</div></div>
+<div class="stat"><div class="label">Blotter Cases</div><div class="n" id="statBlotter">0</div></div>
+<div class="stat"><div class="label">Documents Issued</div><div class="n" id="statDocs">0</div></div>
+<div class="stat"><div class="label">Officials / Staff</div><div class="n" id="statOfficials">0</div></div>
+<div class="stat"><div class="label">Projects</div><div class="n" id="statProjects">0</div></div>
+</div>
+<div class="panel"><h3>Welcome</h3><p>This system keeps resident profiles, household records, incident/blotter cases, barangay certificates, officials, projects and staff accounts in this browser.</p><p class="note">Enter accurate information and follow your barangay's privacy, records-retention and access policies. The sample login is for initial setup only.</p></div>
+<div class="panel"><h3>Recent Activity</h3><div id="recentActivity" class="note">No activity recorded yet.</div></div>
+</section>
+
+<section class="page" id="residents">
+<div class="heading"><div><h2>Resident Information</h2><div class="sub">Register, update, search and print resident records</div></div><button onclick="resetForm('residentForm')">＋ New Resident</button></div>
+<div class="panel"><h3 id="residentFormTitle">Resident Registration</h3>
+<form id="residentForm"><input type="hidden" id="r_id">
+<div class="formgrid">
+<label>First Name *<input id="r_first" required></label><label>Middle Name<input id="r_middle"></label><label>Last Name *<input id="r_last" required></label>
+<label>Suffix<input id="r_suffix" placeholder="Jr., Sr."></label><label>Birthdate<input id="r_birth" type="date"></label><label>Age<input id="r_age" type="number" min="0" readonly></label>
+<label>Sex / Gender<select id="r_gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+<label>Civil Status<select id="r_civil"><option value="">Select</option><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option><option>Divorced</option></select></label>
+<label>Nationality<input id="r_nationality" value="Filipino"></label><label>Religion (optional)<input id="r_religion"></label><label>Contact Number<input id="r_contact" type="tel"></label>
+<label>Email<input id="r_email" type="email"></label><label>Occupation<input id="r_occupation"></label><label>Educational Attainment<input id="r_education"></label>
+<label>Household No.<input id="r_household"></label><label>Purok / Zone<input id="r_purok"></label><label>Voter Status<select id="r_voter"><option value="">Select</option><option>Registered</option><option>Not Registered</option></select></label>
+<label class="span2">Complete Address<textarea id="r_address" placeholder="House/Street, Purok, Barangay, Jolo, Sulu"></textarea></label><label>Resident Status<select id="r_status"><option>Active</option><option>Moved Out</option><option>Deceased</option></select></label>
+<label class="span3">Remarks<textarea id="r_remarks"></textarea></label>
+</div><div class="actions"><button>Save Resident</button><button type="button" class="secondary" onclick="resetForm('residentForm')">Clear</button></div></form></div>
+<div class="panel"><h3>Resident List</h3><div class="toolbar"><input id="residentSearch" placeholder="Search name, purok, household..." oninput="renderResidents()"><button class="secondary" onclick="printSection('residentTable')">Print List</button></div><div class="tablewrap" id="residentTable"></div></div>
+</section>
+
+<section class="page" id="households">
+<div class="heading"><div><h2>Household Management</h2><div class="sub">Household head, address and family details</div></div></div>
+<div class="panel"><h3>Household Registration</h3><form id="householdForm"><input type="hidden" id="h_id"><div class="formgrid">
+<label>Household No. *<input id="h_no" required></label><label>Household Head *<input id="h_head" required></label><label>Contact Number<input id="h_contact"></label>
+<label>Purok / Zone<input id="h_purok"></label><label>Number of Members<input id="h_members" type="number" min="0"></label><label>Housing Type<select id="h_type"><option>Owned</option><option>Rented</option><option>Shared</option><option>Other</option></select></label>
+<label class="span3">Complete Address<textarea id="h_address"></textarea></label><label class="span3">Remarks<textarea id="h_remarks"></textarea></label></div><div class="actions"><button>Save Household</button><button type="button" class="secondary" onclick="resetForm('householdForm')">Clear</button></div></form></div>
+<div class="panel"><h3>Household List</h3><div class="toolbar"><input id="householdSearch" placeholder="Search household..." oninput="renderHouseholds()"><button class="secondary" onclick="printSection('householdTable')">Print</button></div><div id="householdTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="blotter">
+<div class="heading"><div><h2>Barangay Blotter / Incident Records</h2><div class="sub">Record complaints, incidents, parties and case status</div></div></div>
+<div class="panel"><h3>Blotter Entry</h3><form id="blotterForm"><input type="hidden" id="b_id"><div class="formgrid">
+<label>Case Number *<input id="b_case" required placeholder="e.g. 2026-001"></label><label>Date & Time *<input id="b_date" type="datetime-local" required></label><label>Incident Type<select id="b_type"><option>Dispute</option><option>Noise Complaint</option><option>Harassment</option><option>Theft</option><option>Physical Injury</option><option>Property Damage</option><option>Other</option></select></label>
+<label>Complainant *<input id="b_complainant" required></label><label>Respondent<input id="b_respondent"></label><label>Witness<input id="b_witness"></label>
+<label class="span3">Incident Location<input id="b_location"></label><label class="span3">Incident Description *<textarea id="b_description" required></textarea></label>
+<label>Action Taken<input id="b_action"></label><label>Person in Charge<input id="b_officer"></label><label>Case Status<select id="b_status"><option>Pending</option><option>Under Mediation</option><option>Resolved</option><option>Referred</option><option>Closed</option></select></label>
+<label class="span3">Remarks / Resolution<textarea id="b_remarks"></textarea></label></div><div class="actions"><button>Save Case</button><button type="button" class="secondary" onclick="resetForm('blotterForm')">Clear</button></div></form></div>
+<div class="panel"><h3>Blotter Records</h3><div class="toolbar"><input id="blotterSearch" placeholder="Search case, complainant..." oninput="renderBlotter()"><button class="secondary" onclick="printSection('blotterTable')">Print</button></div><div id="blotterTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="documents">
+<div class="heading"><div><h2>Barangay Documents & Certificates</h2><div class="sub">Track requests and issuance of barangay documents</div></div></div>
+<div class="panel"><h3>Document Request / Issuance</h3><form id="documentForm"><input type="hidden" id="d_id"><div class="formgrid">
+<label>Control No. *<input id="d_control" required placeholder="e.g. DOC-2026-001"></label><label>Date Requested *<input id="d_date" type="date" required></label><label>Resident / Requestor *<input id="d_requestor" required></label>
+<label>Document Type<select id="d_type"><option>Barangay Clearance</option><option>Certificate of Residency</option><option>Certificate of Indigency</option><option>Certificate of Good Moral Character</option><option>Business Clearance</option><option>First Time Job Seeker</option><option>Barangay ID</option><option>Other</option></select></label>
+<label>Purpose<input id="d_purpose"></label><label>Fee (₱)<input id="d_fee" type="number" min="0" step=".01" value="0"></label>
+<label>Date Issued<input id="d_issued" type="date"></label><label>OR / Receipt No.<input id="d_or"></label><label>Status<select id="d_status"><option>Pending</option><option>Processing</option><option>Issued</option><option>Released</option><option>Cancelled</option></select></label>
+<label>Processed By<input id="d_processor"></label><label class="span2">Remarks<textarea id="d_remarks"></textarea></label></div><div class="actions"><button>Save Document</button><button type="button" class="secondary" onclick="resetForm('documentForm')">Clear</button></div></form></div>
+<div class="panel"><h3>Document Records</h3><div class="toolbar"><input id="documentSearch" placeholder="Search control no., name, type..." oninput="renderDocuments()"><button class="secondary" onclick="printSection('documentTable')">Print</button></div><div id="documentTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="officials">
+<div class="heading"><div><h2>Barangay Officials & Staff</h2><div class="sub">Directory and term information</div></div></div>
+<div class="panel"><h3>Official / Staff Details</h3><form id="officialForm"><input type="hidden" id="o_id"><div class="formgrid">
+<label>Full Name *<input id="o_name" required></label><label>Position *<input id="o_position" required placeholder="Punong Barangay, Kagawad..."></label><label>Contact Number<input id="o_contact"></label>
+<label>Email<input id="o_email" type="email"></label><label>Term Start<input id="o_start" type="date"></label><label>Term End<input id="o_end" type="date"></label>
+<label>Committee / Assignment<input id="o_committee"></label><label>Status<select id="o_status"><option>Active</option><option>Inactive</option></select></label><label>Category<select id="o_category"><option>Official</option><option>Staff</option><option>Volunteer</option></select></label>
+<label class="span3">Address / Remarks<textarea id="o_remarks"></textarea></label></div><div class="actions"><button>Save Record</button><button type="button" class="secondary" onclick="resetForm('officialForm')">Clear</button></div></form></div>
+<div class="panel"><h3>Officials & Staff List</h3><div class="toolbar"><input id="officialSearch" placeholder="Search name or position..." oninput="renderOfficials()"><button class="secondary" onclick="printSection('officialTable')">Print</button></div><div id="officialTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="projects">
+<div class="heading"><div><h2>Barangay Projects & Programs</h2><div class="sub">Infrastructure, services, activities and budget monitoring</div></div></div>
+<div class="panel"><h3>Project Information</h3><form id="projectForm"><input type="hidden" id="p_id"><div class="formgrid">
+<label>Project Title *<input id="p_title" required></label><label>Project Type<select id="p_type"><option>Infrastructure</option><option>Health</option><option>Education</option><option>Livelihood</option><option>Peace & Order</option><option>Environment</option><option>Social Services</option><option>Other</option></select></label><label>Funding Source<input id="p_funding"></label>
+<label>Start Date<input id="p_start" type="date"></label><label>Target Completion<input id="p_end" type="date"></label><label>Budget (₱)<input id="p_budget" type="number" min="0" step=".01"></label>
+<label>Implementing Person / Office<input id="p_lead"></label><label>Status<select id="p_status"><option>Planned</option><option>Ongoing</option><option>Completed</option><option>On Hold</option><option>Cancelled</option></select></label><label>Progress (%)<input id="p_progress" type="number" min="0" max="100" value="0"></label>
+<label class="span3">Description / Location<textarea id="p_description"></textarea></label></div><div class="actions"><button>Save Project</button><button type="button" class="secondary" onclick="resetForm('projectForm')">Clear</button></div></form></div>
+<div class="panel"><h3>Project List</h3><div class="toolbar"><input id="projectSearch" placeholder="Search project..." oninput="renderProjects()"><button class="secondary" onclick="printSection('projectTable')">Print</button></div><div id="projectTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="maps">
+<div class="heading"><div><h2>Barangay Maps & Locations</h2><div class="sub">View Walled City, search places and save important barangay locations</div></div><button class="secondary" onclick="locateMe()">📍 Use My Location</button></div>
+<div class="panel">
+ <h3>Interactive Barangay Map</h3>
+ <div class="toolbar"><input id="mapSearch" placeholder="Search a place or address..." style="max-width:420px"><button onclick="searchMapPlace()">Search Map</button><button class="secondary" onclick="resetMapView()">Show Jolo</button></div>
+ <div id="barangayMap" aria-label="Interactive OpenStreetMap"></div>
+ <p class="note">Map tiles and address search require an internet connection. Click anywhere on the map to fill the coordinates in the location form.</p>
+</div>
+<div class="panel"><h3>Save Barangay Location / Landmark</h3>
+ <form id="mapForm"><input type="hidden" id="m_id"><div class="formgrid">
+ <label>Location Name *<input id="m_name" required placeholder="Barangay Hall, Health Center..."></label>
+ <label>Category<select id="m_category"><option>Barangay Office</option><option>Health Center</option><option>School</option><option>Evacuation Center</option><option>Police / Security</option><option>Road / Facility</option><option>Other</option></select></label>
+ <label>Contact Number<input id="m_contact"></label>
+ <label class="span3">Address / Description<textarea id="m_address"></textarea></label>
+ <label>Latitude *<input id="m_lat" type="number" step="any" required></label>
+ <label>Longitude *<input id="m_lng" type="number" step="any" required></label>
+ </div><div class="actions"><button>Save Location</button><button type="button" class="secondary" onclick="resetForm('mapForm')">Clear</button></div></form>
+</div>
+<div class="panel"><h3>Saved Barangay Locations</h3><div class="toolbar"><input id="mapListSearch" placeholder="Search saved locations..." oninput="renderMapLocations()"><button class="secondary" onclick="printSection('mapLocationTable')">Print List</button></div><div id="mapLocationTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="users">
+<div class="heading"><div><h2>User Accounts</h2><div class="sub">Create staff logins and manage access</div></div></div>
+<div class="panel"><h3>Create / Update Account</h3><form id="userForm"><input type="hidden" id="u_id"><div class="formgrid">
+<label>Full Name *<input id="u_name" required></label><label>Username *<input id="u_username" required></label><label>Password *<input id="u_password" type="password" minlength="6" placeholder="At least 6 characters"></label>
+<label>Role<select id="u_role"><option>Administrator</option><option>Secretary</option><option>Staff</option><option>Encoder</option><option>Viewer</option></select></label><label>Status<select id="u_status"><option>Active</option><option>Inactive</option></select></label></div><div class="actions"><button>Save Account</button><button type="button" class="secondary" onclick="resetForm('userForm')">Clear</button></div><p class="note">For this standalone HTML version, accounts and passwords are stored locally in this browser. This is not secure enough for deployment with real confidential records.</p></form></div>
+<div class="panel"><h3>Registered Users</h3><div id="userTable" class="tablewrap"></div></div>
+</section>
+
+<section class="page" id="reports">
+<div class="heading"><div><h2>Reports & Data Backup</h2><div class="sub">Print records and export/import a backup</div></div></div>
+<div class="panel"><h3>Print Reports</h3><p class="note">Choose a report section, then use your browser's print dialog. You can save the report as PDF.</p><div class="actions">
+<button onclick="printReport('residents')">Residents Report</button><button onclick="printReport('households')">Households Report</button><button onclick="printReport('blotter')">Blotter Report</button><button onclick="printReport('documents')">Documents Report</button><button onclick="printReport('officials')">Officials Report</button><button onclick="printReport('projects')">Projects Report</button></div></div>
+<div class="panel"><h3>Backup / Restore</h3><div class="actions"><button class="green" id="exportBtn">⬇ Export All Data (JSON)</button><label style="margin:0">Restore backup<input id="importFile" type="file" accept=".json,application/json"></label><button class="danger" id="clearData">Delete All Records</button></div><p class="note">Export backups regularly and store them in a secure location. Import replaces the current records after confirmation.</p></div>
+</section>
+
+<section class="page" id="about">
+<div class="heading"><div><h2>System Information</h2><div class="sub">Barangay Walled City IMS</div></div></div>
+<div class="panel"><h3>Barangay Profile</h3><p><b>Barangay:</b> Walled City</p><p><b>Municipality / City:</b> Jolo</p><p><b>Province:</b> Sulu</p><p><b>System:</b> Barangay Information Management System</p><p class="note" style="margin-top:14px">This application uses browser LocalStorage. Data remains on this device/browser and is not automatically synchronized to another computer. Clearing browser data may erase records. For official multi-user deployment, use a secured server/database, individual authenticated accounts, access controls, audit logs and encrypted backups. Collect only information required for legitimate barangay functions and protect personal data under applicable privacy rules.</p></div>
+</section>
+</main></div></div>
+<div id="toast"></div>
+<script>
+const KEY='walledCityIMS_v2';
+const emptyDB={residents:[],households:[],blotter:[],documents:[],officials:[],projects:[],maps:[],users:[{id:'admin-seed',name:'System Administrator',username:'admin',password:'admin123',role:'Administrator',status:'Active'}],activity:[]};
+let db=loadDB(),current=null;
+function loadDB(){try{return {...structuredClone(emptyDB),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(emptyDB)}}
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db));updateDashboard()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function val(id){return document.getElementById(id).value.trim()}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',2400)}
+function log(t){db.activity.unshift({text:t,at:new Date().toLocaleString()});db.activity=db.activity.slice(0,12)}
+document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();let u=db.users.find(x=>x.username===val('loginUser')&&x.password===val('loginPass')&&x.status==='Active');if(!u){document.getElementById('loginError').textContent='Invalid username or password, or account inactive.';return}current=u;document.getElementById('loginScreen').style.display='none';document.getElementById('app').style.display='block';document.getElementById('currentUser').textContent=u.name+' ('+u.role+')';renderAll()});
+document.getElementById('logout').onclick=()=>{current=null;document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='grid';document.getElementById('loginPass').value=''};
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));}
+function resetForm(fid){let f=document.getElementById(fid);f.reset();let hid=f.querySelector('input[type=hidden]');if(hid)hid.value='';let title=document.getElementById('residentFormTitle');if(fid==='residentForm'&&title)title.textContent='Resident Registration'}
+function editForm(form,record,prefix){let f=document.getElementById(form);Object.keys(record).forEach(k=>{let el=document.getElementById(prefix+'_'+k);if(el)el.value=record[k]??''});}
+function delRecord(group,recordId){if(!confirm('Delete this record permanently from this browser?'))return;db[group]=db[group].filter(x=>x.id!==recordId);log('Deleted a record from '+group);saveDB();renderAll();toast('Record deleted')}
+function actions(group,r){return `<div class="actions"><button class="small" onclick="editRecord('${group}','${r.id}')">Edit</button><button class="small danger" onclick="delRecord('${group}','${r.id}')">Delete</button></div>`}
+function table(headers,rows){if(!rows.length)return '<div class="empty">No records found.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`}
+function addRecord(group,form,prefix,fields){document.getElementById(form).addEventListener('submit',e=>{e.preventDefault();let rid=val(prefix+'_id');let obj={};fields.forEach(k=>obj[k]=val(prefix+'_'+k));if(rid){let i=db[group].findIndex(x=>x.id===rid);if(i>=0)db[group][i]={...db[group][i],...obj}}else{obj.id=id();db[group].unshift(obj)}log((rid?'Updated':'Added')+' '+group+' record');saveDB();resetForm(form);renderAll();toast('Record saved successfully')})}
+addRecord('residents','residentForm','r',['first','middle','last','suffix','birth','age','gender','civil','nationality','religion','contact','email','occupation','education','household','purok','voter','address','status','remarks']);
+addRecord('households','householdForm','h',['no','head','contact','purok','members','type','address','remarks']);
+addRecord('blotter','blotterForm','b',['case','date','type','complainant','respondent','witness','location','description','action','officer','status','remarks']);
+addRecord('documents','documentForm','d',['control','date','requestor','type','purpose','fee','issued','or','status','processor','remarks']);
+addRecord('officials','officialForm','o',['name','position','contact','email','start','end','committee','status','category','remarks']);
+addRecord('projects','projectForm','p',['title','type','funding','start','end','budget','lead','status','progress','description']);
+document.getElementById('r_birth').addEventListener('change',()=>{let b=val('r_birth');if(b){let d=new Date(b+'T00:00:00'),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;document.getElementById('r_age').value=Math.max(0,a)}});
+function editRecord(group,rid){let r=db[group].find(x=>x.id===rid);if(!r)return;let map={residents:['residentForm','r'],households:['householdForm','h'],blotter:['blotterForm','b'],documents:['documentForm','d'],officials:['officialForm','o'],projects:['projectForm','p']};if(group==='users'){editUser(rid);return}let [form,p]=map[group];editForm(form,r,p);document.getElementById(p+'_id').value=rid;if(group==='residents')document.getElementById('residentFormTitle').textContent='Update Resident';showPage(group==='residents'?'residents':group==='households'?'households':group==='blotter'?'blotter':group==='documents'?'documents':group==='officials'?'officials':'projects');document.getElementById(form).scrollIntoView({behavior:'smooth'})}
+function renderResidents(){let q=(val('residentSearch')||'').toLowerCase();let a=db.residents.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));document.getElementById('residentTable').innerHTML=table(['Name','Age','Gender','Civil Status','Contact','Household / Purok','Address','Status','Actions'],a.map(r=>`<tr><td>${esc([r.first,r.middle,r.last,r.suffix].filter(Boolean).join(' '))}</td><td>${esc(r.age)}</td><td>${esc(r.gender)}</td><td>${esc(r.civil)}</td><td>${esc(r.contact)}</td><td>${esc(r.household)} / ${esc(r.purok)}</td><td>${esc(r.address)}</td><td>${esc(r.status)}</td><td>${actions('residents',r)}</td></tr>`))}
+function renderHouseholds(){let q=(val('householdSearch')||'').toLowerCase(),a=db.households.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));document.getElementById('householdTable').innerHTML=table(['Household No.','Head','Contact','Purok','Members','Housing','Address','Actions'],a.map(r=>`<tr><td>${esc(r.no)}</td><td>${esc(r.head)}</td><td>${esc(r.contact)}</td><td>${esc(r.purok)}</td><td>${esc(r.members)}</td><td>${esc(r.type)}</td><td>${esc(r.address)}</td><td>${actions('households',r)}</td></tr>`))}
+function renderBlotter(){let q=(val('blotterSearch')||'').toLowerCase(),a=db.blotter.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));document.getElementById('blotterTable').innerHTML=table(['Case No.','Date','Type','Complainant','Respondent','Description','Status','Actions'],a.map(r=>`<tr><td>${esc(r.case)}</td><td>${esc(r.date)}</td><td>${esc(r.type)}</td><td>${esc(r.complainant)}</td><td>${esc(r.respondent)}</td><td>${esc(r.description)}</td><td><span class="badge">${esc(r.status)}</span></td><td>${actions('blotter',r)}</td></tr>`))}
+function renderDocuments(){let q=(val('documentSearch')||'').toLowerCase(),a=db.documents.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));document.getElementById('documentTable').innerHTML=table(['Control No.','Date','Requestor','Document','Purpose','Fee','Date Issued','Status','Actions'],a.map(r=>`<tr><td>${esc(r.control)}</td><td>${esc(r.date)}</td><td>${esc(r.requestor)}</td><td>${esc(r.type)}</td><td>${esc(r.purpose)}</td><td>₱${esc(r.fee)}</td><td>${esc(r.issued)}</td><td>${esc(r.status)}</td><td>${actions('documents',r)}</td></tr>`))}
+function renderOfficials(){let q=(val('officialSearch')||'').toLowerCase(),a=db.officials.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));document.getElementById('officialTable').innerHTML=table(['Name','Position','Category','Contact','Email','Term','Committee','Status','Actions'],a.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.position)}</td><td>${esc(r.category)}</td><td>${esc(r.contact)}</td><td>${esc(r.email)}</td><td>${esc(r.start)} – ${esc(r.end)}</td><td>${esc(r.committee)}</td><td>${esc(r.status)}</td><td>${actions('officials',r)}</td></tr>`))}
+function renderProjects(){let q=(val('projectSearch')||'').toLowerCase(),a=db.projects.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));document.getElementById('projectTable').innerHTML=table(['Project','Type','Funding','Schedule','Budget','Lead','Progress','Status','Actions'],a.map(r=>`<tr><td>${esc(r.title)}<br>${esc(r.description)}</td><td>${esc(r.type)}</td><td>${esc(r.funding)}</td><td>${esc(r.start)} – ${esc(r.end)}</td><td>₱${esc(r.budget)}</td><td>${esc(r.lead)}</td><td>${esc(r.progress)}%</td><td>${esc(r.status)}</td><td>${actions('projects',r)}</td></tr>`))}
+document.getElementById('userForm').addEventListener('submit',e=>{e.preventDefault();let rid=val('u_id'),username=val('u_username');if(db.users.some(u=>u.username.toLowerCase()===username.toLowerCase()&&u.id!==rid)){toast('Username already exists');return}let old=db.users.find(u=>u.id===rid);let password=val('u_password')||old?.password;if(!password||password.length<6){toast('Password must be at least 6 characters');return}let o={id:rid||id(),name:val('u_name'),username,password,role:val('u_role'),status:val('u_status')};if(old)Object.assign(old,o);else db.users.push(o);log((rid?'Updated':'Created')+' user account '+username);saveDB();resetForm('userForm');renderUsers();toast('User account saved')});
+function editUser(rid){let u=db.users.find(x=>x.id===rid);if(!u)return;['name','username','role','status'].forEach(k=>document.getElementById('u_'+k).value=u[k]);document.getElementById('u_id').value=rid;document.getElementById('u_password').value='';document.getElementById('u_password').placeholder='Leave blank to keep current password';showPage('users')}
+function renderUsers(){document.getElementById('userTable').innerHTML=table(['Name','Username','Role','Status','Actions'],db.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td><div class="actions"><button onclick="editUser('${u.id}')">Edit</button>${u.id!=='admin-seed'?`<button class="danger" onclick="deleteUser('${u.id}')">Delete</button>`:''}</div></td></tr>`))}
+function deleteUser(rid){if(current?.id===rid){toast('You cannot delete the account currently signed in');return}if(!confirm('Delete this user account?'))return;db.users=db.users.filter(u=>u.id!==rid);saveDB();renderUsers()}
+function updateDashboard(){let counts={Residents:db.residents.length,Households:db.households.length,Blotter:db.blotter.length,Docs:db.documents.length,Officials:db.officials.length,Projects:db.projects.length};Object.entries(counts).forEach(([k,v])=>{let el=document.getElementById('stat'+k);if(el)el.textContent=v});let a=db.activity.slice(0,8);document.getElementById('recentActivity').innerHTML=a.length?a.map(x=>`<div style="padding:7px 0;border-bottom:1px solid #eee">${esc(x.text)} <span style="float:right">${esc(x.at)}</span></div>`).join(''):'No activity recorded yet.'}
+
+let leafletMap=null,mapMarkers=[];
+const JOLO_CENTER=[6.0522,121.0022];
+function initBarangayMap(){
+ if(leafletMap)return;
+ if(typeof L==='undefined'){document.getElementById('barangayMap').innerHTML='<div class="empty">Map library could not load. Check your internet connection and reload this page.</div>';return}
+ leafletMap=L.map('barangayMap').setView(JOLO_CENTER,14);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'}).addTo(leafletMap);
+ leafletMap.on('click',e=>{document.getElementById('m_lat').value=e.latlng.lat.toFixed(6);document.getElementById('m_lng').value=e.latlng.lng.toFixed(6);toast('Map coordinates selected')});
+ renderMapLocations();
+}
+function showPage(p){
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));
+ document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));
+ if(p==='maps'){setTimeout(()=>{initBarangayMap();if(leafletMap)leafletMap.invalidateSize()},120)}
+}
+function renderMapLocations(){
+ const q=(document.getElementById('mapListSearch')?.value||'').toLowerCase();
+ const list=(db.maps||[]).filter(x=>Object.values(x).join(' ').toLowerCase().includes(q));
+ const el=document.getElementById('mapLocationTable');if(!el)return;
+ el.innerHTML=table(['Location','Category','Address','Coordinates','Contact','Actions'],list.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td>${esc(r.address)}</td><td>${esc(r.lat)}, ${esc(r.lng)}</td><td>${esc(r.contact)}</td><td><div class="actions"><button onclick="viewMapLocation('${r.id}')">View</button><button onclick="editMapLocation('${r.id}')">Edit</button><button class="danger" onclick="deleteMapLocation('${r.id}')">Delete</button></div></td></tr>`));
+ if(leafletMap){mapMarkers.forEach(m=>leafletMap.removeLayer(m));mapMarkers=[];(db.maps||[]).forEach(r=>{let lat=Number(r.lat),lng=Number(r.lng);if(Number.isFinite(lat)&&Number.isFinite(lng)){let m=L.marker([lat,lng]).addTo(leafletMap).bindPopup(`<b>${esc(r.name)}</b><br>${esc(r.category)}<br>${esc(r.address)}<br><small>${lat}, ${lng}</small>`);mapMarkers.push(m)}})}
+}
+function viewMapLocation(rid){let r=db.maps.find(x=>x.id===rid);if(!r)return;showPage('maps');setTimeout(()=>{if(leafletMap){leafletMap.setView([Number(r.lat),Number(r.lng)],17);let m=mapMarkers.find(x=>{let p=x.getLatLng();return Math.abs(p.lat-Number(r.lat))<1e-7&&Math.abs(p.lng-Number(r.lng))<1e-7});if(m)m.openPopup()}},180)}
+function editMapLocation(rid){let r=db.maps.find(x=>x.id===rid);if(!r)return;['name','category','contact','address','lat','lng'].forEach(k=>document.getElementById('m_'+k).value=r[k]??'');document.getElementById('m_id').value=rid;document.getElementById('mapForm').scrollIntoView({behavior:'smooth'})}
+function deleteMapLocation(rid){if(!confirm('Delete this saved map location?'))return;db.maps=db.maps.filter(x=>x.id!==rid);saveDB();renderMapLocations();toast('Location deleted')}
+document.getElementById('mapForm').addEventListener('submit',e=>{e.preventDefault();let rid=val('m_id'),r={id:rid||id(),name:val('m_name'),category:val('m_category'),contact:val('m_contact'),address:val('m_address'),lat:val('m_lat'),lng:val('m_lng')};if(!Number.isFinite(Number(r.lat))||!Number.isFinite(Number(r.lng))||Math.abs(Number(r.lat))>90||Math.abs(Number(r.lng))>180){alert('Enter valid latitude and longitude.');return}if(rid){let i=db.maps.findIndex(x=>x.id===rid);if(i>=0)db.maps[i]=r}else db.maps.unshift(r);log((rid?'Updated':'Added')+' map location: '+r.name);saveDB();resetForm('mapForm');renderMapLocations();toast('Map location saved')});
+async function searchMapPlace(){let q=val('mapSearch');if(!q){toast('Enter a place or address to search');return}try{let url='https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Jolo, Sulu, Philippines');let res=await fetch(url,{headers:{'Accept':'application/json'}});if(!res.ok)throw Error('Search unavailable');let data=await res.json();if(!data.length){toast('No matching place found');return}let x=data[0],lat=Number(x.lat),lng=Number(x.lon);leafletMap.setView([lat,lng],17);L.marker([lat,lng]).addTo(leafletMap).bindPopup(esc(x.display_name)).openPopup();document.getElementById('m_lat').value=lat.toFixed(6);document.getElementById('m_lng').value=lng.toFixed(6);if(!val('m_name'))document.getElementById('m_name').value=q}catch(e){alert('Could not search the map. Check your internet connection and try again.')}}
+function locateMe(){if(!navigator.geolocation){toast('Geolocation is not supported by this browser');return}navigator.geolocation.getCurrentPosition(pos=>{let lat=pos.coords.latitude,lng=pos.coords.longitude;initBarangayMap();leafletMap.setView([lat,lng],17);L.marker([lat,lng]).addTo(leafletMap).bindPopup('Your current location').openPopup();document.getElementById('m_lat').value=lat.toFixed(6);document.getElementById('m_lng').value=lng.toFixed(6)},()=>alert('Could not access your location. Allow location permission in your browser.'),{enableHighAccuracy:true,timeout:10000})}
+function resetMapView(){if(leafletMap)leafletMap.setView(JOLO_CENTER,14)}
+
+function renderAll(){renderResidents();renderMapLocations();renderHouseholds();renderBlotter();renderDocuments();renderOfficials();renderProjects();renderUsers();updateDashboard()}
+function printSection(id){let el=document.getElementById(id);let w=window.open('','_blank');w.document.write(`<html><head><title>Barangay Walled City Report</title><style>body{font-family:Arial;padding:25px}h2{text-align:center}table{width:100%;border-collapse:collapse}td,th{border:1px solid #aaa;padding:7px;font-size:11px;text-align:left}th{background:#eee}</style></head><body><h2>BARANGAY WALLED CITY, JOLO, SULU</h2><h3>Official Record Listing</h3>${el.innerHTML}</body></html>`);w.document.close();w.print()}
+function printReport(p){let map={residents:'residentTable',households:'householdTable',blotter:'blotterTable',documents:'documentTable',officials:'officialTable',projects:'projectTable'};showPage(p);setTimeout(()=>printSection(map[p]),100)}
+document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='barangay-walled-city-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!confirm('Restore this backup? Current records will be replaced.'))return;for(let k of Object.keys(emptyDB))if(!Array.isArray(x[k]))throw Error('Invalid backup format');db=x;saveDB();renderAll();toast('Backup restored')}catch(err){alert('Could not restore: '+err.message)}e.target.value=''});
+document.getElementById('clearData').onclick=()=>{if(!confirm('Delete ALL resident, household, blotter, document, official and project records? User accounts will remain.'))return;['residents','households','blotter','documents','officials','projects','maps','activity'].forEach(k=>db[k]=[]);saveDB();renderAll();toast('Records cleared')};
+renderAll();
+</script>
+</body></html>
